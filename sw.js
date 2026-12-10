@@ -1,4 +1,4 @@
-const CACHE = 'teamcenter-pwa-2.6.2';
+const CACHE = 'teamcenter-pwa-2.6.3-graphics';
 const CORE = [
   './',
   './index.html',

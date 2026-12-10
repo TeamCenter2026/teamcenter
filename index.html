@@ -204,6 +204,14 @@
     <section id="profileScreen" class="screen">
       <div class="page-tools"><button class="back-link" type="button" data-go-home>← Home principale</button><button class="admin-logout-btn" id="adminLogoutBtn" type="button">Esci</button></div>
 
+      <div class="card" style="background:#fff;text-align:center;border:1px solid #741f35;box-shadow:none">
+        <div class="eyebrow">Area Sviluppatore</div>
+        <h2 style="margin:8px 0 12px;font-weight:600;color:#741f35">Breda Graphics Studio</h2>
+        <p class="section-copy">Crea le sette grafiche ufficiali del CSV Breda.</p>
+        <button id="openGraphicsStudioBtn" class="btn btn-secondary btn-block" style="border:1px solid #741f35;font-weight:500" type="button">GRAPHICS STUDIO</button>
+        <div id="graphicsStudioEntryStatus" class="admin-login-message" role="status" aria-live="polite"></div>
+      </div>
+
       <div class="card profile-editor-card">
         <div class="eyebrow">Profilo società</div>
         <div class="profile-editor-head">
@@ -256,6 +264,15 @@
       </div>
     </section>
 
+
+    <section id="graphicsStudioScreen" class="screen">
+      <div class="page-tools">
+        <button id="graphicsStudioBackBtn" class="back-link" type="button">← Area Sviluppatore</button>
+        <button id="graphicsStudioLogoutBtn" class="admin-logout-btn" type="button">Esci</button>
+      </div>
+      <p id="graphicsStudioStatus" role="status" aria-live="polite" class="section-copy"></p>
+      <iframe id="graphicsStudioFrame" title="Breda Graphics Studio" sandbox="allow-scripts allow-downloads" allow="web-share *" style="display:block;width:100%;height:78vh;height:78dvh;min-height:450px;border:1px solid #e5e7eb;border-radius:12px;background:white" hidden></iframe>
+    </section>
 
     <section id="rosterScreen" class="screen">
       <div class="page-tools">
@@ -993,7 +1010,7 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="api.js?v=2.5.4"></script>
+<script src="api.js?v=2.6.3-graphics"></script>
 <script src="bootstrap.js?v=2.5.4"></script>
 <script src="team-context.js?v=2.5.4"></script>
 <script src="storage.js?v=2.5.4"></script>
@@ -1005,6 +1022,6 @@
 <script src="allenamenti.js?v=2.5.4"></script>
 <script src="convocazioni.js?v=2.6.0"></script>
 <script src="report.js?v=2.5.4"></script>
-<script src="app.js?v=2.5.4"></script>
+<script src="app.js?v=2.6.3-graphics"></script>
 </body>
 </html>

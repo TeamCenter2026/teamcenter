@@ -304,6 +304,73 @@
     toast('Sessione amministratore chiusa');
   }
 
+  // Graphics Studio: HTML is retrieved from a private Drive file only after server-side validation.
+  let graphicsStudioSessionTimer = null;
+  let graphicsStudioRequest = 0;
+  function clearGraphicsStudio(){
+    ++graphicsStudioRequest;
+    if(graphicsStudioSessionTimer!==null){clearInterval(graphicsStudioSessionTimer);graphicsStudioSessionTimer=null;}
+    const frame=$('#graphicsStudioFrame');
+    if(frame){frame.hidden=true;frame.removeAttribute('srcdoc');}
+    const status=$('#graphicsStudioStatus');if(status)status.textContent='';
+  }
+  async function logoutSviluppatore(){
+    const token=sessionStorage.getItem('teamcenterDeveloperToken')||'';
+    sessionStorage.removeItem('teamcenterDeveloperToken');
+    clearGraphicsStudio();
+    showScreen('mainHome');
+    try{if(token)await window.TeamCenterAPI.logoutDeveloper(token);}catch(error){console.warn('Logout sviluppatore API non completato:',error);}
+    toast('Sessione Sviluppatore chiusa');
+  }
+  function graphicsStudioLogin(){
+    sessionStorage.removeItem('teamcenterDeveloperToken');
+    clearGraphicsStudio();
+    adminLoginDestination='profile';
+    const title=$('#adminLoginTitle');if(title)title.textContent='Accesso Sviluppatore';
+    apriProfiloAmministratore();
+  }
+  async function checkGraphicsStudioSession(){
+    if(state.screen!=='graphicsStudio')return;
+    const token=sessionStorage.getItem('teamcenterDeveloperToken')||'';
+    try{
+      if(!token)throw new Error('Sessione Sviluppatore assente');
+      await window.TeamCenterAPI.verificaSessioneDeveloper(token);
+    }catch(error){
+      if(state.screen==='graphicsStudio' && (sessionStorage.getItem('teamcenterDeveloperToken')||'')===token){
+        graphicsStudioLogin();
+        toast('Sessione Sviluppatore non verificabile. Accedi di nuovo.');
+      }
+    }
+  }
+  async function openGraphicsStudio(){
+    if(state.screen!=='profile')return;
+    const token=sessionStorage.getItem('teamcenterDeveloperToken')||'';
+    if(!token){graphicsStudioLogin();return;}
+    const btn=$('#openGraphicsStudioBtn'), status=$('#graphicsStudioEntryStatus');
+    if(btn.disabled)return;
+    const requestId=++graphicsStudioRequest;
+    btn.disabled=true;status.textContent='Apertura Graphics Studio…';
+    try{
+      const data=await window.TeamCenterAPI.getGraphicsStudio(token);
+      if(requestId!==graphicsStudioRequest||state.screen!=='profile'||sessionStorage.getItem('teamcenterDeveloperToken')!==token)return;
+      if(!data||typeof data.html!=='string'||!/^\s*(?:<!doctype html|<html)/i.test(data.html))throw new Error('File Graphics Studio non valido.');
+      showScreen('graphicsStudio');
+      const frame=$('#graphicsStudioFrame');
+      frame.srcdoc=data.html;frame.hidden=false;
+      $('#graphicsStudioStatus').textContent='';
+      graphicsStudioSessionTimer=setInterval(checkGraphicsStudioSession,60000);
+    }catch(error){
+      if(requestId!==graphicsStudioRequest||state.screen!=='profile')return;
+      if(/sessione sviluppatore|token.*scadut/i.test(error.message||'')){graphicsStudioLogin();toast('Sessione Sviluppatore scaduta.');}
+      else status.textContent=error.message||'Impossibile aprire Graphics Studio.';
+    }finally{btn.disabled=false;if(status.textContent==='Apertura Graphics Studio…')status.textContent='';}
+  }
+  async function backFromGraphicsStudio(){
+    const token=sessionStorage.getItem('teamcenterDeveloperToken')||'';
+    try{if(!token)throw new Error('Sessione assente');await window.TeamCenterAPI.verificaSessioneDeveloper(token);if(state.screen==='graphicsStudio')showScreen('profile');}
+    catch(error){if(state.screen==='graphicsStudio')graphicsStudioLogin();}
+  }
+
   async function salvaProfiloSocieta(event){
     event?.preventDefault();
     const button=$('#saveProfileBtn');
@@ -870,6 +937,8 @@
     state.bredaSide=state.match.venue==='home'?'home':'away';
   }
   function showScreen(name){
+    if(state.screen==='graphicsStudio' && name!=='graphicsStudio')clearGraphicsStudio();
+    if(state.screen==='profile' && name!=='profile' && name!=='graphicsStudio')++graphicsStudioRequest;
     state.screen=name;
     $$('.screen').forEach(s=>s.classList.toggle('active',s.id===`${name}Screen`));
     $('#bottomNav').classList.toggle('hidden',name!=='live');
@@ -1478,7 +1547,11 @@
 
   $('#profileForm')?.addEventListener('submit',salvaProfiloSocieta);
   $('#adminLoginForm')?.addEventListener('submit',loginAmministratore);
-  $('#adminLogoutBtn')?.addEventListener('click',logoutAmministratore);
+  $('#adminLogoutBtn')?.addEventListener('click',logoutSviluppatore);
+  $('#openGraphicsStudioBtn')?.addEventListener('click',openGraphicsStudio);
+  $('#graphicsStudioBackBtn')?.addEventListener('click',backFromGraphicsStudio);
+  $('#graphicsStudioLogoutBtn')?.addEventListener('click',logoutSviluppatore);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkGraphicsStudioSession();});
   $('#adminMenuLogoutBtn')?.addEventListener('click',logoutAmministratore);
   $('#trainingReportLogoutBtn')?.addEventListener('click',logoutAmministratore);
   $('#rosterTeamSelect')?.addEventListener('change',async event=>{rosterTeamId=event.target.value;chiudiModuloGiocatore();await caricaRosa();});

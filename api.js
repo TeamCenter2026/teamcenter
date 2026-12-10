@@ -33,7 +33,7 @@ window.TeamCenterAPI = (() => {
     try {
       return await fetch(url, { ...options, signal: controller.signal });
     } catch (error) {
-      if (error?.name === 'AbortError') throw new Error('API non raggiungibile entro 12 secondi');
+      if (error?.name === 'AbortError') throw new Error('API non raggiungibile entro ' + Math.round(timeoutMs / 1000) + ' secondi');
       throw error;
     } finally {
       clearTimeout(timer);
@@ -63,7 +63,7 @@ window.TeamCenterAPI = (() => {
     return parseResponse(response);
   }
 
-  async function requestPost(action, params = {}) {
+  async function requestPost(action, params = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
     const body = new URLSearchParams();
     body.set('action', action);
 
@@ -81,7 +81,7 @@ window.TeamCenterAPI = (() => {
       body: body.toString(),
       cache: 'no-store',
       redirect: 'follow'
-    });
+    }, timeoutMs);
 
     if (!response.ok) {
       throw new Error(`API non raggiungibile (${response.status})`);
@@ -98,6 +98,7 @@ window.TeamCenterAPI = (() => {
     loginDeveloper: password => request('loginDeveloper', { password }),
     verificaSessioneDeveloper: token => request('verificaSessioneDeveloper', { token }),
     logoutDeveloper: token => request('logoutDeveloper', { token }),
+    getGraphicsStudio: token => requestPost('getGraphicsStudio', { token }, 60000),
     loginSquadra: (idSquadra, password) => request('loginSquadra', { idSquadra, password }),
     verificaSessioneSquadra: token => request('verificaSessioneSquadra', { token }),
     logoutSquadra: token => request('logoutSquadra', { token }),
